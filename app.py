@@ -1,5 +1,3 @@
-import os
-
 from flask import Flask, jsonify, render_template, request
 
 from ie_core import extract_pipeline
@@ -25,6 +23,4 @@ def api_extract():
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8000"))
-    debug = os.getenv("FLASK_DEBUG", "0") == "1"
-    app.run(host="0.0.0.0", port=port, debug=debug)
+    app.run(host="0.0.0.0", port=8000, debug=True)
