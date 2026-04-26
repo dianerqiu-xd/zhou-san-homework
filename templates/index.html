@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Week 8 IE + KG 实验系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script src="https://unpkg.com/vis-network@9.1.9/dist/vis-network.min.js"></script>
+  </head>
+  <body>
+    <div class="bg-shape shape-a"></div>
+    <div class="bg-shape shape-b"></div>
+
+    <main class="container">
+      <header class="hero">
+        <h1>信息抽取与知识图谱构建系统</h1>
+        <p>集成 NER、BIO 标注、关系抽取与可交互知识图谱可视化</p>
+      </header>
+
+      <section class="panel input-panel">
+        <div class="section-title-row">
+          <h2>1) 文本输入</h2>
+          <div class="sample-actions">
+            <button class="ghost-btn" id="sampleEn">加载英文示例</button>
+            <button class="ghost-btn" id="sampleZh">加载中文示例</button>
+          </div>
+        </div>
+
+        <textarea
+          id="inputText"
+          placeholder="请输入新闻段落、企业介绍或人物关系文本..."
+          rows="7"
+        >Steve Jobs founded Apple in California. Tim Cook is CEO of Apple. Apple is headquartered in Cupertino.</textarea>
+
+        <div class="action-row">
+          <button id="extractBtn" class="primary-btn">抽取并构建图谱</button>
+          <label class="toggle">
+            <input type="checkbox" id="bioToggle" />
+            <span>查看底层 BIO 标注</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="grid-two">
+        <article class="panel">
+          <h2>2) NER 高亮 / BIO 序列</h2>
+          <div id="textView" class="text-view muted">点击“抽取并构建图谱”后显示结果</div>
+          <div class="legend">
+            <span class="chip person">PERSON</span>
+            <span class="chip org">ORG</span>
+            <span class="chip loc">LOC</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>3) 实体关系列表</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Predicate</th>
+                <th>Object</th>
+              </tr>
+            </thead>
+            <tbody id="relationBody"></tbody>
+          </table>
+        </article>
+      </section>
+
+      <section class="grid-two">
+        <article class="panel">
+          <h2>实体清单</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>实体</th>
+                <th>类型</th>
+                <th>跨度</th>
+              </tr>
+            </thead>
+            <tbody id="entityBody"></tbody>
+          </table>
+        </article>
+
+        <article class="panel graph-panel">
+          <h2>4) 知识图谱可视化</h2>
+          <div id="graph"></div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const TYPE_COLOR = {
+        PERSON: "#ee6c4d",
+        ORG: "#3d5a80",
+        LOC: "#2a9d8f",
+      };
+
+      const TYPE_LABEL = {
+        PERSON: "人物",
+        ORG: "机构",
+        LOC: "地点",
+      };
+
+      let latest = null;
+      let network = null;
+
+      const inputText = document.getElementById("inputText");
+      const extractBtn = document.getElementById("extractBtn");
+      const bioToggle = document.getElementById("bioToggle");
+      const textView = document.getElementById("textView");
+      const relationBody = document.getElementById("relationBody");
+      const entityBody = document.getElementById("entityBody");
+
+      document.getElementById("sampleEn").addEventListener("click", () => {
+        inputText.value =
+          "Steve Jobs founded Apple in California. Tim Cook works for Apple and serves as CEO of Apple. Apple is located in California.";
+      });
+
+      document.getElementById("sampleZh").addEventListener("click", () => {
+        inputText.value =
+          "马云创立了阿里巴巴。阿里巴巴位于杭州。任正非创办华为，华为总部在深圳。";
+      });
+
+      extractBtn.addEventListener("click", runExtraction);
+      bioToggle.addEventListener("change", () => {
+        if (latest) {
+          renderTextPanel(latest);
+        }
+      });
+
+      async function runExtraction() {
+        const text = inputText.value.trim();
+        if (!text) {
+          alert("请先输入文本");
+          return;
+        }
+
+        extractBtn.disabled = true;
+        extractBtn.textContent = "抽取中...";
+
+        try {
+          const res = await fetch("/api/extract", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "抽取失败");
+          }
+
+          latest = data;
+          renderTextPanel(data);
+          renderEntityTable(data.entities);
+          renderRelationTable(data.relations);
+          renderGraph(data.entities, data.relations);
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          extractBtn.disabled = false;
+          extractBtn.textContent = "抽取并构建图谱";
+        }
+      }
+
+      function renderTextPanel(data) {
+        if (bioToggle.checked) {
+          const lines = data.bio.map((item) => `${item.token}\t${item.tag}`);
+          textView.classList.remove("muted");
+          textView.innerHTML = `<pre>${escapeHtml(lines.join("\n"))}</pre>`;
+          return;
+        }
+
+        const entities = [...data.entities].sort((a, b) => a.start - b.start);
+        let cursor = 0;
+        let html = "";
+
+        for (const ent of entities) {
+          if (ent.start < cursor) {
+            continue;
+          }
+          html += escapeHtml(data.text.slice(cursor, ent.start));
+          const color = TYPE_COLOR[ent.type] || "#777";
+          html += `<mark class="entity" style="--ent-color:${color}">${escapeHtml(ent.text)}<small>${ent.type}</small></mark>`;
+          cursor = ent.end;
+        }
+
+        html += escapeHtml(data.text.slice(cursor));
+        textView.classList.remove("muted");
+        textView.innerHTML = html;
+      }
+
+      function renderEntityTable(entities) {
+        if (!entities.length) {
+          entityBody.innerHTML = `<tr><td colspan="3" class="muted">未识别到实体</td></tr>`;
+          return;
+        }
+
+        entityBody.innerHTML = entities
+          .map(
+            (e) => `
+          <tr>
+            <td>${escapeHtml(e.text)}</td>
+            <td><span class="type-badge" style="background:${TYPE_COLOR[e.type] || "#888"}">${TYPE_LABEL[e.type] || e.type}</span></td>
+            <td>${e.start}-${e.end}</td>
+          </tr>`
+          )
+          .join("");
+      }
+
+      function renderRelationTable(relations) {
+        if (!relations.length) {
+          relationBody.innerHTML = `<tr><td colspan="3" class="muted">未抽取到关系</td></tr>`;
+          return;
+        }
+
+        relationBody.innerHTML = relations
+          .map(
+            (r) => `
+          <tr>
+            <td>${escapeHtml(r.source)}</td>
+            <td><strong>${escapeHtml(r.relation)}</strong></td>
+            <td>${escapeHtml(r.target)}</td>
+          </tr>`
+          )
+          .join("");
+      }
+
+      function renderGraph(entities, relations) {
+        const container = document.getElementById("graph");
+        if (network) {
+          network.destroy();
+          network = null;
+        }
+
+        const nodeMap = new Map();
+        const nodes = [];
+        let id = 1;
+
+        for (const ent of entities) {
+          const key = `${ent.text}__${ent.type}`;
+          if (nodeMap.has(key)) {
+            continue;
+          }
+          nodeMap.set(key, id);
+          nodes.push({
+            id,
+            label: ent.text,
+            group: ent.type,
+            color: TYPE_COLOR[ent.type] || "#777",
+            value: ent.type === "ORG" ? 24 : 18,
+            font: { color: "#111827", size: 14, face: "Avenir Next" },
+          });
+          id += 1;
+        }
+
+        const edges = [];
+        for (const rel of relations) {
+          const sourceKey = findBestKey(nodeMap, rel.source);
+          const targetKey = findBestKey(nodeMap, rel.target);
+          if (!sourceKey || !targetKey) {
+            continue;
+          }
+
+          edges.push({
+            from: nodeMap.get(sourceKey),
+            to: nodeMap.get(targetKey),
+            arrows: "to",
+            label: rel.relation,
+            color: { color: "#6b7280" },
+            font: { align: "middle", size: 12 },
+          });
+        }
+
+        const data = {
+          nodes: new vis.DataSet(nodes),
+          edges: new vis.DataSet(edges),
+        };
+
+        const options = {
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+          },
+          physics: {
+            enabled: true,
+            barnesHut: { springLength: 145 },
+          },
+          nodes: {
+            shape: "dot",
+            scaling: { min: 12, max: 30 },
+          },
+          edges: {
+            smooth: { type: "dynamic" },
+            width: 1.4,
+          },
+        };
+
+        network = new vis.Network(container, data, options);
+      }
+
+      function findBestKey(nodeMap, label) {
+        for (const key of nodeMap.keys()) {
+          if (key.startsWith(`${label}__`)) {
+            return key;
+          }
+        }
+        return null;
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+    </script>
+  </body>
+</html>
