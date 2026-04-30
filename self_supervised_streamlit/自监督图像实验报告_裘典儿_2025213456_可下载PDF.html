@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图像自监督学习实验报告 - 裘典儿</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #526071;
+      --line: #d8dee8;
+      --paper: #ffffff;
+      --accent: #2563eb;
+      --soft: #f3f6fb;
+      --success: #0f766e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #e8edf5;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.72;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    button,
+    .link-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .link-button.secondary {
+      background: #fff;
+      color: var(--accent);
+    }
+
+    .page {
+      width: min(980px, calc(100% - 32px));
+      margin: 28px auto;
+      padding: 46px 56px 58px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 46px rgba(15, 23, 42, 0.12);
+    }
+
+    header {
+      padding-bottom: 22px;
+      border-bottom: 2px solid var(--ink);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+      max-width: 680px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: left;
+    }
+
+    h2 {
+      margin: 28px 0 12px;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    ul,
+    ol {
+      margin: 8px 0 8px 22px;
+      padding: 0;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #eef2f7;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.62;
+    }
+
+    table {
+      width: 100%;
+      margin: 12px 0;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      font-weight: 700;
+    }
+
+    figure {
+      margin: 16px 0 20px;
+      break-inside: avoid;
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      max-height: 760px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    figcaption {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .note {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+
+    .success {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      background: #f0fdfa;
+      color: var(--success);
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 15mm;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .toolbar {
+        display: none;
+      }
+
+      .page {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      h2 {
+        break-after: avoid;
+      }
+
+      figure,
+      table,
+      pre,
+      .note,
+      .success {
+        break-inside: avoid;
+      }
+
+      a {
+        color: #111827;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">下载 / 保存为 PDF</button>
+    <a class="link-button secondary" href="https://dianerqiu-xd--a7-9vzzk6te9mfguqkmrvqxjt.streamlit.app/" target="_blank" rel="noreferrer">打开在线应用</a>
+  </div>
+
+  <main class="page">
+    <header>
+      <h1>图像自监督学习实验报告</h1>
+      <div class="meta">
+        <div><strong>姓名：</strong>裘典儿</div>
+        <div><strong>学号：</strong>2025213456</div>
+        <div><strong>实验主题：</strong>RotNet 旋转预测 + Mini-MAE 遮挡重建</div>
+        <div><strong>应用形式：</strong>Streamlit Web 应用</div>
+        <div><strong>在线链接：</strong><a href="https://dianerqiu-xd--a7-9vzzk6te9mfguqkmrvqxjt.streamlit.app/">Streamlit App</a></div>
+        <div><strong>报告日期：</strong>2026-04-30</div>
+      </div>
+    </header>
+
+    <section>
+      <h2>一、实验 Prompt</h2>
+      <pre>Vibe Coding
+
+1. 实现一个图像变换类自监督学习示例，如旋转预测、拼图重排、图像补全或颜色化；
+2. 实现一个 MAE 或 SimCLR 的简化示例，如图像遮挡重建，或基于数据增强的正负样本对比学习；
+3. 可视化输入图像、变换/遮挡后的图像、模型输出结果，并简单展示 loss 或准确率变化；
+4. 简单对比两种设置的效果，如不同遮挡比例、不同数据增强方式、训练前后效果对比；
+5. 实现成一个桌面 app 或 web 应用的形式，需要有交互操作；
+6. 提交：（1）PDF 实验报告：prompt、截图、小结；（2）核心源码 py 文件；（3）可外链访问的 URL（可选）。
+
+PS：列出所使用的 Agent 或 LLM（如 Codex GPT-5.4、Claude Sonnet4.6 等）。</pre>
+    </section>
+
+    <section>
+      <h2>二、实验目标与方法</h2>
+      <p>本实验实现一个轻量级图像自监督学习 Web 应用，用无标签图像自动构造训练信号，并通过交互界面展示模型训练过程与结果。</p>
+
+      <h3>1. RotNet 旋转预测</h3>
+      <p>RotNet 将每张图像旋转为 <code>0</code>、<code>90</code>、<code>180</code>、<code>270</code> 四种方向，并把旋转角度作为伪标签。模型通过判断图像旋转方向来学习图像结构特征。该任务属于图像变换类自监督学习。</p>
+
+      <h3>2. Mini-MAE 遮挡重建</h3>
+      <p>Mini-MAE 随机遮挡图像中的 patch，将遮挡后的图像作为输入，将原图作为重建目标。训练时主要计算遮挡区域的均方误差（MSE），观察模型是否能利用可见上下文补全缺失区域。</p>
+
+      <h3>3. 技术实现</h3>
+      <ul>
+        <li>前端交互：Streamlit。</li>
+        <li>核心算法：NumPy 实现轻量训练，不依赖大型深度学习框架。</li>
+        <li>图像处理：Pillow 与 NumPy。</li>
+        <li>可视化：Streamlit 图表与 Matplotlib 报告图表。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>三、应用交互功能</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>模块</th>
+            <th>交互内容</th>
+            <th>输出结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>RotNet 旋转预测</td>
+            <td>调整训练图片数、训练轮数、学习率、随机种子</td>
+            <td>训练/验证 loss、accuracy、旋转样本预测概率</td>
+          </tr>
+          <tr>
+            <td>Mini-MAE 遮挡重建</td>
+            <td>调整遮挡比例、patch 大小、隐向量维度、训练轮数，并支持上传图片</td>
+            <td>原图、遮挡图、重建图、误差图、MSE 曲线</td>
+          </tr>
+          <tr>
+            <td>遮挡比例对比</td>
+            <td>选择多个遮挡比例进行对比</td>
+            <td>不同遮挡比例下的重建误差表格与曲线</td>
+          </tr>
+          <tr>
+            <td>报告与提交</td>
+            <td>查看实验 prompt、Agent/LLM 信息、下载报告</td>
+            <td>提交所需说明与报告文件</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="success">
+        在线应用链接：<a href="https://dianerqiu-xd--a7-9vzzk6te9mfguqkmrvqxjt.streamlit.app/">https://dianerqiu-xd--a7-9vzzk6te9mfguqkmrvqxjt.streamlit.app/</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>四、运行截图与结果可视化</h2>
+      <figure>
+        <img src="report_assets/rotation_prediction.png" alt="RotNet 旋转预测结果">
+        <figcaption>图 1：RotNet 输入图像、旋转变换与模型输出概率。模型需要预测图像被旋转到哪一个角度。</figcaption>
+      </figure>
+
+      <figure>
+        <img src="report_assets/mae_reconstruction.png" alt="Mini-MAE 遮挡重建结果">
+        <figcaption>图 2：Mini-MAE 遮挡重建结果。展示原图、遮挡输入与训练后的重建输出。</figcaption>
+      </figure>
+
+      <figure>
+        <img src="report_assets/loss_curves.png" alt="Loss 和 Accuracy 曲线">
+        <figcaption>图 3：训练过程曲线。左侧为 RotNet loss，中间为 RotNet accuracy，右侧为不同遮挡比例下的 Mini-MAE MSE。</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>五、两种设置效果对比</h2>
+      <p>本实验对比了 Mini-MAE 中不同遮挡比例的效果。遮挡比例较低时，模型可利用的上下文信息更多，重建任务相对容易；遮挡比例较高时，输入图像缺失信息更多，模型需要补全的区域更大，重建误差通常会上升。</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>对比设置</th>
+            <th>观察结果</th>
+            <th>原因分析</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>较低遮挡比例，如 25%</td>
+            <td>重建图像更接近原图，遮挡区域 MSE 较低</td>
+            <td>可见区域较多，模型能够根据周围纹理和颜色补全缺失部分</td>
+          </tr>
+          <tr>
+            <td>较高遮挡比例，如 60%</td>
+            <td>重建难度上升，局部颜色和形状更容易出现偏差</td>
+            <td>上下文信息不足，模型需要根据更少的线索恢复更多内容</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>RotNet 的训练前后对比也能体现自监督学习的效果：训练前模型对四个旋转角度的判断接近随机，训练后预测概率集中到正确类别，accuracy 明显上升。</p>
+    </section>
+
+    <section>
+      <h2>六、核心源码说明</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>文件</th>
+            <th>作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>self_supervised_streamlit/ssl_core.py</code></td>
+            <td>核心自监督算法，包括样例图像生成、旋转数据构造、RotNet 训练、遮挡生成、Mini-MAE 训练与重建函数。</td>
+          </tr>
+          <tr>
+            <td><code>self_supervised_streamlit/streamlit_app.py</code></td>
+            <td>Streamlit 交互应用入口，实现参数控制、训练结果展示、上传图片、遮挡比例对比和报告下载。</td>
+          </tr>
+          <tr>
+            <td><code>self_supervised_streamlit/make_report.py</code></td>
+            <td>自动生成图表素材与 PDF 报告。</td>
+          </tr>
+          <tr>
+            <td><code>self_supervised_streamlit/report_assets/</code></td>
+            <td>保存报告中的结果图、曲线图和可视化截图。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>七、小结</h2>
+      <p>本实验完成了一个可交互的图像自监督学习示例。RotNet 展示了如何通过图像旋转构造伪标签，从而在无人工标注数据的情况下训练分类模型；Mini-MAE 展示了通过遮挡重建学习图像上下文表示的思路。实验页面支持调整训练参数、上传图片、查看 loss / accuracy 曲线，并对比不同遮挡比例下的重建效果。</p>
+      <p>从结果看，自监督任务能够把图像本身转化为监督信号。旋转预测任务中，模型经过训练后可以较准确地区分图像方向；遮挡重建任务中，较低遮挡比例更容易恢复，较高遮挡比例会明显增加重建难度。这说明自监督学习的任务设计和数据增强/遮挡策略会直接影响模型学习效果。</p>
+    </section>
+
+    <section>
+      <h2>八、使用的 Agent / LLM</h2>
+      <ul>
+        <li><strong>Codex（GPT-5 coding agent）</strong>：用于代码实现、调试、Streamlit 应用构建、实验可视化与报告整理。</li>
+      </ul>
+      <p class="small">注：报告中的实验代码、可视化和网页应用均在本地项目中实现，并部署到 Streamlit Cloud 形成可访问外链。</p>
+    </section>
+  </main>
+</body>
+</html>

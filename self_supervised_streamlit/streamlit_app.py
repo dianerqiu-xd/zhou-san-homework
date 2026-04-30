@@ -27,6 +27,7 @@ from ssl_core import (
 
 
 REPORT_PATH = APP_DIR / "自监督图像实验报告.pdf"
+HTML_REPORT_PATH = APP_DIR / "自监督图像实验报告_裘典儿_2025213456_可下载PDF.html"
 
 
 st.set_page_config(page_title="自监督图像实验室", page_icon="ML", layout="wide")
@@ -287,6 +288,7 @@ else:
         - `streamlit_app.py`：Streamlit 交互应用入口
         - `ssl_core.py`：核心自监督学习源码
         - `自监督图像实验报告.pdf`：包含 prompt、可视化截图/图表、小结和 Agent/LLM 说明
+        - `自监督图像实验报告_裘典儿_2025213456_可下载PDF.html`：可用浏览器打印/保存为 PDF 的正式报告
         """.strip()
     )
 
@@ -312,6 +314,15 @@ Vibe Coding：实现一个图像变换类自监督学习示例，如旋转预测
         )
     else:
         st.warning("当前目录还没有 PDF。请在终端运行：python make_report.py")
+
+    if HTML_REPORT_PATH.exists():
+        st.download_button(
+            "下载 HTML 报告（打开后可保存为 PDF）",
+            data=HTML_REPORT_PATH.read_text(encoding="utf-8"),
+            file_name=HTML_REPORT_PATH.name,
+            mime="text/html",
+            width="stretch",
+        )
 
     st.markdown(
         """
