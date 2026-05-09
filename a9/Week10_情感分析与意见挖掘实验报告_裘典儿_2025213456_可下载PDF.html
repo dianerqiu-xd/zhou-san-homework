@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 10 情感分析与意见挖掘实验报告 - 裘典儿</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #566275;
+      --line: #d9e2ef;
+      --paper: #ffffff;
+      --soft: #f5f8fc;
+      --accent: #2563eb;
+      --deep: #0f172a;
+      --positive: #16a34a;
+      --negative: #dc2626;
+      --neutral: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #e9eef6;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.72;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+    }
+
+    button,
+    .link-button {
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .link-button.secondary {
+      background: #ffffff;
+      color: var(--accent);
+    }
+
+    .page {
+      width: min(980px, calc(100% - 32px));
+      margin: 28px auto;
+      padding: 46px 56px 58px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      box-shadow: 0 18px 46px rgba(15, 23, 42, 0.12);
+    }
+
+    header {
+      padding-bottom: 22px;
+      border-bottom: 2px solid var(--deep);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      letter-spacing: 0;
+      line-height: 1.35;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: left;
+    }
+
+    h2 {
+      margin: 28px 0 12px;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+    }
+
+    p { margin: 8px 0; }
+
+    ul,
+    ol {
+      margin: 8px 0 8px 22px;
+      padding: 0;
+    }
+
+    li { margin: 4px 0; }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #eef2f7;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.62;
+    }
+
+    table {
+      width: 100%;
+      margin: 12px 0;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f3f6fb; }
+
+    .card {
+      margin: 12px 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfdff;
+      break-inside: avoid;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .metric {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft);
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 22px;
+      color: var(--deep);
+    }
+
+    .pill {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .positive { background: var(--positive); }
+    .negative { background: var(--negative); }
+    .neutral { background: var(--neutral); }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .step {
+      min-height: 72px;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      border: 1px solid #c9d7ea;
+      border-radius: 8px;
+      background: #f8fafc;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 52px;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+
+    .bar {
+      height: 13px;
+      border-radius: 999px;
+      background: #e5edf7;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .page-break {
+      height: 0;
+      page-break-before: always;
+      break-before: page;
+    }
+
+    a { color: #0c4a6e; text-decoration: none; }
+
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none !important; }
+      .page {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
+      a { color: inherit; }
+    }
+
+    @media (max-width: 760px) {
+      .page { padding: 28px 22px 36px; }
+      .meta,
+      .grid-3,
+      .flow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="window.print()">打印 / 保存为 PDF</button>
+    <a class="link-button secondary" href="http://localhost:8510/" target="_blank" rel="noreferrer">打开 Streamlit 应用</a>
+  </div>
+
+  <main class="page">
+    <header>
+      <h1>Week 10 随堂 Vibe 实验报告：电商评论情感分析与意见挖掘平台</h1>
+      <div class="meta">
+        <div>姓名：裘典儿</div>
+        <div>学号：2025213456</div>
+        <div>课程主题：情感分析 Sentiment Analysis</div>
+        <div>实验工具：Python、Streamlit、Hugging Face、Plotly</div>
+        <div>当前使用 Agent：Codex（GPT-5 编程助手）</div>
+        <div>项目路径：<code>/Users/qiudianer/周三作业/week10_sentiment_dashboard</code></div>
+        <div>本地 URL：<code>http://localhost:8510/</code></div>
+      </div>
+    </header>
+
+    <section>
+      <h2>一、实验题目</h2>
+      <p>构建“细粒度情感分析与舆情监测 Web 平台”。系统以中文电商商品评论为分析对象，将自然语言评论转化为可解释的情感极性、置信度、表达类型和可视化统计图表，模拟真实业务中的口碑监测与意见挖掘流程。</p>
+    </section>
+
+    <section>
+      <h2>二、实验目的</h2>
+      <ol>
+        <li>理解情感分析的基本任务，即判断文本的积极、消极或中性极性。</li>
+        <li>掌握置信度在模型输出中的作用，认识“分类标签”和“模型把握程度”的区别。</li>
+        <li>观察显式情感与隐式情感在模型识别难度上的差异。</li>
+        <li>将单句情感分类扩展到批量评论分析，形成意见挖掘仪表盘。</li>
+        <li>使用 Streamlit 与 Plotly 构建交互式 Web 页面，完成从 NLP 模型到可视化应用的完整流程。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>三、实验环境与工具</h2>
+      <table>
+        <tr><th>类别</th><th>使用内容</th><th>说明</th></tr>
+        <tr><td>编程语言</td><td>Python</td><td>用于模型调用、数据处理和页面逻辑开发。</td></tr>
+        <tr><td>Web 框架</td><td>Streamlit</td><td>快速搭建交互式实验平台，提供文本输入、按钮、标签页和数据表格。</td></tr>
+        <tr><td>情感模型</td><td><code>lxyuan/distilbert-base-multilingual-cased-sentiments-student</code></td><td>通过 Hugging Face <code>pipeline("sentiment-analysis")</code> 加载轻量级多语言情感分类模型。</td></tr>
+        <tr><td>可视化库</td><td>Plotly</td><td>绘制半圆仪表盘、饼图和横向条形图。</td></tr>
+        <tr><td>辅助工具</td><td>pandas、transformers、torch</td><td>用于表格整理、模型推理和深度学习模型运行。</td></tr>
+        <tr><td>AI 辅助编程</td><td>Codex（GPT-5 编程 Agent）</td><td>当前使用的 Agent，用于生成代码、组织模块、优化页面、启动 Streamlit 服务和编写最终报告。</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>四、系统总体设计</h2>
+      <p>平台采用 Streamlit 三标签页结构，对应课堂实验的三个模块。后端封装情感预测函数，前端负责输入、展示和可视化。系统优先调用 Hugging Face 模型；若模型无法联网下载或本地暂不可用，则自动切换到本地中文规则兜底，以保证课堂演示流程不中断。</p>
+      <div class="flow">
+        <div class="step">用户输入中文评论</div>
+        <div class="step">情感分析模型推理</div>
+        <div class="step">极性与置信度输出</div>
+        <div class="step">表达类型和维度挖掘</div>
+        <div class="step">仪表盘可视化展示</div>
+      </div>
+      <div class="grid-3">
+        <div class="metric">模块 1<strong>单文本分类</strong><span class="note">输出 Positive / Negative / Neutral 与 Confidence Score。</span></div>
+        <div class="metric">模块 2<strong>表达方式比较</strong><span class="note">对比显式情感词与隐式客观描述的识别效果。</span></div>
+        <div class="metric">模块 3<strong>批量舆情看板</strong><span class="note">统计口碑比例、负面预警和高频关注维度。</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>五、功能模块实现</h2>
+
+      <h3>模块 1：基础情感分类与置信度量化</h3>
+      <p>第一个标签页提供单文本输入框。用户输入中文商品评论后，系统调用情感分类模型，输出情感极性和置信度。页面使用 Plotly 的 <code>go.Indicator</code> 绘制 Gauge Chart，将置信度转换为百分比，使模型判断的“把握程度”更加直观。</p>
+      <div class="card">
+        <p>示例输入：<code>这款耳机音质很清晰，降噪效果也不错，通勤用非常满意。</code></p>
+        <p>预期观察：系统倾向输出 <span class="pill positive">Positive</span>，仪表盘数值较高，说明模型对好评判断较有把握。</p>
+      </div>
+
+      <h3>模块 2：显式情感 vs. 隐式情感识别</h3>
+      <p>第二个标签页包含两个输入框，分别标注为“显式情感评价”和“隐式客观描述”。显式情感通常包含明显褒贬词，例如“太棒了”“很垃圾”；隐式情感不直接出现褒贬词，而通过客观事实表达态度，例如“在太阳底下根本看不清屏幕上的字”。</p>
+      <table>
+        <tr><th>类型</th><th>示例</th><th>模型识别难点</th></tr>
+        <tr><td>显式负面评价</td><td>这屏幕画质太垃圾了。</td><td>包含“垃圾”等强情感词，通常较容易识别为负面。</td></tr>
+        <tr><td>隐式负面描述</td><td>在太阳底下根本看不清屏幕上的字。</td><td>没有直接说“不喜欢”，模型需要理解事实背后的使用体验。</td></tr>
+        <tr><td>隐式正面描述</td><td>电池一天不用充，通勤和刷视频都够用。</td><td>需要把“无需频繁充电”映射为续航优势。</td></tr>
+      </table>
+
+      <h3>模块 3：舆情挖掘与可视化仪表盘</h3>
+      <p>第三个标签页通过按钮自动生成 15 条模拟商品评价，包含好评、中评和差评。系统逐条调用情感分析函数，聚合得到 Positive、Negative、Neutral 的数量，并绘制口碑比例饼图。除此之外，系统还根据关键词抽取关注维度，例如屏幕、续航、性能、物流、售后和性价比，用条形图展示高频问题。</p>
+      <div class="card">
+        <div class="bar-row"><span>Positive</span><div class="bar"><span style="width: 46%; background: var(--positive);"></span></div><strong>46%</strong></div>
+        <div class="bar-row"><span>Negative</span><div class="bar"><span style="width: 34%; background: var(--negative);"></span></div><strong>34%</strong></div>
+        <div class="bar-row"><span>Neutral</span><div class="bar"><span style="width: 20%; background: var(--neutral);"></span></div><strong>20%</strong></div>
+        <p class="note">上方为模拟批量评论的示意比例。实际页面会根据模型输出动态计算。</p>
+      </div>
+    </section>
+
+    <section class="page-break"></section>
+
+    <section>
+      <h2>六、核心代码说明</h2>
+      <p>系统将模型推理与页面展示分离。<code>sentiment_core.py</code> 负责模型加载、标签归一化、本地规则兜底、表达类型判断和关注维度抽取；<code>streamlit_app.py</code> 负责构建页面、响应按钮、绘制图表和展示结果。</p>
+      <pre>MODEL_NAME = "lxyuan/distilbert-base-multilingual-cased-sentiments-student"
+
+@lru_cache(maxsize=1)
+def load_hf_pipeline():
+    from transformers import pipeline
+    return pipeline("sentiment-analysis", model=MODEL_NAME, truncation=True)
+
+def predict_sentiment(text: str) -> SentimentResult:
+    try:
+        return hf_predict(text)
+    except Exception as exc:
+        result = fallback_predict(text)
+        return SentimentResult(
+            label=result.label,
+            confidence=result.confidence,
+            source=result.source,
+            note=f"{result.note} Hugging Face 模型暂不可用：{type(exc).__name__}",
+        )</pre>
+      <p>以上代码体现了真实工程中的容错设计：在线模型可用时使用深度学习模型，不可用时保留课堂演示能力，并在页面上显示模型来源。</p>
+    </section>
+
+    <section>
+      <h2>七、实验观察与结果分析</h2>
+      <ol>
+        <li>明显好评通常会被识别为 Positive，且置信度较高。例如“音质清晰、降噪不错、非常满意”同时包含多个正向表达。</li>
+        <li>明显差评通常会被识别为 Negative。例如“画质太垃圾、颜色很假”包含强烈负面词，模型判断难度较低。</li>
+        <li>隐式负面表达更容易出现误判。例如“太阳底下看不清屏幕”没有直接出现“差”“垃圾”等词，小型模型可能只看到客观描述，无法完全理解其负面体验。</li>
+        <li>置信度可以帮助业务系统进行风险分层。高置信度负面评论可进入优先预警；低置信度评论适合人工复核或二次模型分析。</li>
+        <li>批量情感分析能把单条评论转化为宏观口碑统计。当 Negative 比例升高，且高频维度集中在“续航/电池”或“屏幕/显示”时，平台可以为产品改进提供方向。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>八、运行方式</h2>
+      <p>在项目目录中运行以下命令即可启动平台：</p>
+      <pre>cd /Users/qiudianer/周三作业
+/Users/qiudianer/周三作业/.venv/bin/streamlit run week10_sentiment_dashboard/streamlit_app.py --server.port 8510</pre>
+      <p>启动后在浏览器访问：<code>http://localhost:8510/</code>。</p>
+      <p>如果需要安装依赖，可参考项目中的 <code>requirements.txt</code>：</p>
+      <pre>streamlit==1.36.0
+pandas==2.2.2
+numpy==1.26.4
+plotly&gt;=6.0.0
+torch&gt;=2.2.0
+transformers&gt;=4.40.0</pre>
+    </section>
+
+    <section>
+      <h2>九、实验结论</h2>
+      <p>本实验完成了一个面向中文电商评论的情感分析与舆情监测 Web 平台。系统不仅能够对单句评论进行 Positive、Negative、Neutral 极性分类，还能通过置信度仪表盘展示模型判断强度；通过显式与隐式情感对比，观察小型模型在隐式态度理解上的局限；通过批量舆情仪表盘，将评论集合转化为口碑比例、负面预警和关注维度分布。</p>
+      <p>从实验结果看，情感分析在真实业务中不仅是“给一句话打标签”，更重要的是把大量文本中的态度、问题和趋势聚合起来，为商品优化、售后处理和商业决策提供可解释的数据支持。</p>
+    </section>
+  </main>
+</body>
+</html>

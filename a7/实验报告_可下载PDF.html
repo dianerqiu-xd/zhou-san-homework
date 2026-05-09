@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Week 8 实验报告（打印友好版）</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #dbe3ef;
+      --accent: #1f2937;
+      --bg: #f3f6fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.7;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .btn {
+      border: 1px solid #cdd7e6;
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      color: #fff;
+      border-color: #111827;
+      background: #111827;
+    }
+
+    .hint { color: var(--muted); font-size: 13px; }
+
+    .paper {
+      width: min(210mm, 94vw);
+      margin: 14px auto 24px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+      padding: 14mm 12mm;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.35;
+    }
+
+    h2 {
+      margin: 18px 0 8px;
+      font-size: 18px;
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    p, li {
+      font-size: 14px;
+      margin: 0;
+    }
+
+    ul, ol {
+      margin: 6px 0 0 20px;
+      padding: 0;
+    }
+
+    .meta p { margin: 2px 0; }
+
+    .card {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfdff;
+      padding: 10px;
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .upload-row label {
+      font-size: 13px;
+      color: #334155;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .shots {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    figure {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      background: #fff;
+    }
+
+    .img-wrap {
+      width: 100%;
+      min-height: 210px;
+      display: grid;
+      place-items: center;
+      background: #f8fafc;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px dashed #cbd5e1;
+    }
+
+    .img-wrap img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .placeholder {
+      color: #64748b;
+      font-size: 13px;
+      text-align: center;
+      padding: 10px;
+    }
+
+    figcaption {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .page-break {
+      height: 0;
+      page-break-before: always;
+      break-before: page;
+    }
+
+    a { color: #0c4a6e; text-decoration: none; }
+
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .paper {
+        width: auto;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+      h1 { font-size: 22px; }
+      h2 { font-size: 17px; }
+      p, li, figcaption { font-size: 13px; }
+      .card { border-color: #d9e1ec; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn primary" id="printPdfBtn">导出 PDF（推荐）</button>
+    <button class="btn" id="quickPdfBtn">一键下载 PDF（备选）</button>
+    <span class="hint">推荐使用“导出 PDF（推荐）”，排版最稳定。</span>
+  </div>
+
+  <main id="reportContent" class="paper">
+    <h1>Week 8 随堂 Vibe 实验报告：信息抽取与知识图谱构建系统</h1>
+
+    <h2>一、基本信息</h2>
+    <div class="meta">
+      <p><strong>姓名：</strong>裘典儿</p>
+      <p><strong>学号：</strong>2025213456</p>
+      <p><strong>实用工具：</strong>gpt-5.3-codex</p>
+      <p><strong>在线 URL：</strong><a href="https://wyjsd8mwo6npvkqudyjbgs.streamlit.app/" target="_blank">https://wyjsd8mwo6npvkqudyjbgs.streamlit.app/</a></p>
+    </div>
+
+    <h2>二、实验目标</h2>
+    <p>构建一个交互式 Web 系统，实现命名实体识别（NER）、BIO 标注展示、关系抽取（RE）和知识图谱可视化（KG），完成从非结构化文本到结构化知识表示的完整链路。</p>
+
+    <h2>三、开发环境与工具</h2>
+    <ul>
+      <li>开发语言：Python 3</li>
+      <li>Web 框架：Streamlit</li>
+      <li>可视化：vis-network.js（嵌入式）</li>
+      <li>核心代码：<code>streamlit_app.py</code>、<code>ie_core.py</code></li>
+      <li>部署平台：Streamlit Community Cloud</li>
+    </ul>
+
+    <h2>四、系统实现</h2>
+    <ol>
+      <li>NER 与 BIO：识别 PERSON/ORG/LOC，支持高亮与 BIO 序列切换。</li>
+      <li>关系抽取：输出 Subject-Predicate-Object 表格。</li>
+      <li>图谱展示：实体映射为节点、关系映射为边，支持拖拽和缩放。</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2>五、实验截图</h2>
+    <div class="card">
+      <p class="hint">已默认加载文件夹内截图；如需替换，可重新上传。截图会按原比例显示，不再拉伸。</p>
+      <div class="upload-row">
+        <label>图1：<input type="file" id="imgInput1" accept="image/*" /></label>
+        <label>图2：<input type="file" id="imgInput2" accept="image/*" /></label>
+      </div>
+    </div>
+
+    <div class="shots">
+      <figure>
+        <div class="img-wrap">
+          <img id="preview1" src="./截屏2026-04-26%2021.29.11.png" alt="图1：系统首页截图" />
+          <div id="placeholder1" class="placeholder" style="display:none;">请上传图1（系统首页截图）</div>
+        </div>
+        <figcaption>图1：系统首页截图</figcaption>
+      </figure>
+
+      <figure>
+        <div class="img-wrap">
+          <img id="preview2" src="./截屏2026-04-26%2021.29.21.png" alt="图2：抽取结果与知识图谱截图" />
+          <div id="placeholder2" class="placeholder" style="display:none;">请上传图2（抽取结果与知识图谱截图）</div>
+        </div>
+        <figcaption>图2：抽取结果与知识图谱截图</figcaption>
+      </figure>
+    </div>
+
+    <h2>六、实验结论</h2>
+    <p>本实验完成了“文本输入 -> 实体与关系抽取 -> 图谱可视化”的完整流程，验证了 BIO 标注对实体边界识别的作用，以及关系抽取在知识图谱构建中的关键价值。</p>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    const objectUrls = {};
+
+    function syncPlaceholder(imgId, placeholderId) {
+      const img = document.getElementById(imgId);
+      const placeholder = document.getElementById(placeholderId);
+      if (!img || !placeholder) return;
+      const hasSrc = Boolean(img.getAttribute('src'));
+      img.style.display = hasSrc ? 'block' : 'none';
+      placeholder.style.display = hasSrc ? 'none' : 'block';
+    }
+
+    function bindPreview(inputId, imgId, placeholderId) {
+      const input = document.getElementById(inputId);
+      const img = document.getElementById(imgId);
+      const placeholder = document.getElementById(placeholderId);
+
+      input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        if (objectUrls[imgId]) {
+          URL.revokeObjectURL(objectUrls[imgId]);
+        }
+
+        const url = URL.createObjectURL(file);
+        objectUrls[imgId] = url;
+        img.src = url;
+        img.style.display = 'block';
+        placeholder.style.display = 'none';
+      });
+    }
+
+    syncPlaceholder('preview1', 'placeholder1');
+    syncPlaceholder('preview2', 'placeholder2');
+    bindPreview('imgInput1', 'preview1', 'placeholder1');
+    bindPreview('imgInput2', 'preview2', 'placeholder2');
+
+    document.getElementById('printPdfBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('quickPdfBtn').addEventListener('click', () => {
+      const el = document.getElementById('reportContent');
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: '2025213456_裘典儿_Week8实验报告.pdf',
+        image: { type: 'jpeg', quality: 1 },
+        html2canvas: { scale: 2.5, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css'] }
+      };
+      html2pdf().set(opt).from(el).save();
+    });
+  </script>
+</body>
+</html>

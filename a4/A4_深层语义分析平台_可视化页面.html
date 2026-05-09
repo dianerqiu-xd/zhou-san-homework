@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A4 深层语义分析平台</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dbe3ef;
+      --panel: #f8fafc;
+      --blue: #2563eb;
+      --green: #059669;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background: #ffffff;
+      line-height: 1.62;
+    }
+    header {
+      padding: 34px 7vw 24px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #eef6ff 0%, #ffffff 100%);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 46px);
+      letter-spacing: 0;
+    }
+    h2 { margin: 0 0 16px; font-size: 24px; }
+    h3 { margin: 18px 0 8px; font-size: 17px; }
+    p { margin: 0 0 12px; }
+    .sub {
+      max-width: 920px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    main {
+      width: min(1120px, 92vw);
+      margin: 0 auto;
+      padding: 28px 0 50px;
+    }
+    section {
+      margin: 0 0 32px;
+      padding: 0 0 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 16px;
+    }
+    .field {
+      min-height: 48px;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+    .badge {
+      display: inline-block;
+      margin: 0 8px 8px 0;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      display: table;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eef2ff;
+      color: #1e3a8a;
+      font-size: 14px;
+    }
+    tr:last-child td { border-bottom: none; }
+    .metric {
+      font-size: 38px;
+      line-height: 1.1;
+      font-weight: 800;
+      color: var(--blue);
+    }
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .dep {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 16px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .arrow { color: var(--muted); }
+    .role-a0 { color: var(--green); font-weight: 800; }
+    .role-a1 { color: var(--blue); font-weight: 800; }
+    .role-am { color: var(--amber); font-weight: 800; }
+    footer {
+      color: var(--muted);
+      font-size: 14px;
+      padding-top: 4px;
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      header { padding-left: 5vw; padding-right: 5vw; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="badge">Week 5</span>
+    <span class="badge">WSD + SRL</span>
+    <h1>A4 深层语义分析平台</h1>
+    <p class="sub">本页面是 Streamlit 应用的静态可视化展示版。真实交互功能见同目录下 <strong>streamlit_app.py</strong>，核心算法见 <strong>semantic_core.py</strong>。</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>模块 1：词义消歧 WSD 对比测试</h2>
+      <div class="grid">
+        <div class="panel">
+          <h3>输入区</h3>
+          <p class="note">句子 1</p>
+          <div class="field">I went to the bank to deposit my money.</div>
+          <p class="note">句子 2</p>
+          <div class="field">I sat by the river bank.</div>
+          <p class="note">目标多义词</p>
+          <div class="field">bank</div>
+        </div>
+        <div class="panel">
+          <h3>Lesk 输出示例</h3>
+          <table>
+            <tr><th>字段</th><th>结果</th></tr>
+            <tr><td>WordNet Synset</td><td>bank.n.09 / bank.n.01 等，取决于上下文重合度</td></tr>
+            <tr><td>Definition</td><td>根据 WordNet 返回目标词义的英文定义</td></tr>
+            <tr><td>方法特点</td><td>基于词典释义匹配，轻量且可解释，但短上下文中可能误判</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="grid" style="margin-top:18px;">
+        <div class="panel">
+          <h3>BERT 上下文向量</h3>
+          <p>使用 <strong>bert-base-uncased</strong> 提取两个句子中 bank 的最后一层隐藏状态，并对 WordPiece 向量求平均。</p>
+          <table>
+            <tr><th>句子</th><th>目标词 WordPiece</th><th>向量维度</th></tr>
+            <tr><td>句子 1</td><td>bank</td><td>768</td></tr>
+            <tr><td>句子 2</td><td>bank</td><td>768</td></tr>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>余弦相似度观察</h3>
+          <div class="metric">0.xxxx</div>
+          <p class="note">实际数值由本地 BERT 模型计算得到。若两个 bank 的语境差异明显，相似度通常会低于完全相同语义场景中的结果。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>模块 2：语义角色标注 SRL 提取与可视化</h2>
+      <div class="panel">
+        <p class="note">默认输入句子</p>
+        <div class="field">Apple is manufacturing new smartphones in China this year.</div>
+      </div>
+      <div class="grid" style="margin-top:18px;">
+        <div>
+          <h3>谓词-论元结构</h3>
+          <table>
+            <tr><th>语义角色</th><th>含义</th><th>抽取结果</th></tr>
+            <tr><td>A0</td><td>施事者 / Agent</td><td>Apple</td></tr>
+            <tr><td>Predicate</td><td>谓词 / Main verb</td><td>manufacture</td></tr>
+            <tr><td>A1</td><td>受事者 / Patient</td><td>new smartphones</td></tr>
+            <tr><td>AM-LOC</td><td>地点修饰语</td><td>China</td></tr>
+            <tr><td>AM-TMP</td><td>时间修饰语</td><td>this year</td></tr>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>规则映射</h3>
+          <p><strong>nsubj → A0</strong>：主语通常对应施事者。</p>
+          <p><strong>dobj/obj → A1</strong>：直接宾语通常对应受事者。</p>
+          <p><strong>实体/介词短语 → AM</strong>：地点实体和时间实体分别映射为 AM-LOC 与 AM-TMP。</p>
+        </div>
+      </div>
+      <h3>依存图辅助理解</h3>
+      <div class="dep">
+        <span class="role-a0">Apple / nsubj / A0</span>
+        <span class="arrow">→</span>
+        <span>is / aux</span>
+        <span class="arrow">→</span>
+        <span>manufacturing / ROOT / Predicate</span>
+        <span class="arrow">→</span>
+        <span class="role-a1">smartphones / dobj / A1</span>
+        <span class="arrow">→</span>
+        <span class="role-am">in China / prep+pobj / AM-LOC</span>
+        <span class="arrow">→</span>
+        <span class="role-am">this year / DATE / AM-TMP</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>实验结论</h2>
+      <p>Lesk 算法代表传统基于词典释义匹配的 WSD 思路，可解释性强但容易受上下文长度影响。BERT 代表基于深度上下文表示的方法，同一个词在不同句子中拥有不同向量，能够体现动态语义。</p>
+      <p>SRL 模块说明了谓词-论元结构与依存句法之间的关系：主语、宾语、介词短语等句法成分可以作为近似线索，帮助抽取 A0、A1、AM-LOC、AM-TMP。</p>
+    </section>
+
+    <footer>
+      工具和 LLM：Codex GPT-5；主要库：Streamlit、NLTK、spaCy、Transformers、PyTorch。
+    </footer>
+  </main>
+</body>
+</html>

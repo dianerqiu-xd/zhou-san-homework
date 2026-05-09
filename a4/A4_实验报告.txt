@@ -1,0 +1,44 @@
+A4 Week 5 随堂 Vibe 实验报告：词义消歧与语义角色标注系统
+
+一、实验题目
+构建“深层语义分析平台”，使用 Python Streamlit 框架实现词义消歧（WSD）与语义角色标注（SRL）两个交互式分析模块。
+
+二、实验目的
+1. 理解传统词义消歧方法 Lesk 算法的基本思想：通过目标词不同释义与句子上下文词的重合度选择词义。
+2. 理解 BERT 动态上下文向量：同一个词在不同句子中会根据上下文得到不同的表示。
+3. 理解语义角色标注中的谓词-论元结构，能够从句子中抽取“谁对谁在何时何地做了什么”。
+4. 通过 spaCy 依存句法树观察主语、宾语、介词短语与语义角色之间的对应关系。
+
+三、实验环境与工具
+编程语言：Python
+Web 框架：Streamlit
+NLP 工具：NLTK、spaCy、Hugging Face Transformers
+深度学习框架：PyTorch
+AI 辅助编程工具与 LLM：Codex GPT-5
+
+四、系统功能设计
+1. WSD 模块
+页面提供两个句子输入框和一个目标多义词输入框。系统首先调用 nltk.wsd.lesk 对第一个句子中的目标词进行词义消歧，输出 WordNet Synset、英文定义、同义词和例句。然后使用 bert-base-uncased 提取两个句子中目标词的上下文词向量，并计算两组向量的余弦相似度。
+
+2. SRL 模块
+页面提供一个英文句子输入框，默认句子为 “Apple is manufacturing new smartphones in China this year.”。系统加载 spaCy 的 en_core_web_sm 模型进行依存句法分析，将主要动词作为 Predicate，将 nsubj 映射为 A0（施事者），将 dobj/obj 映射为 A1（受事者），并尝试从地点实体、时间实体和介词短语中提取 AM-LOC 与 AM-TMP。最后将结果以表格展示，并调用 displaCy 渲染依存关系图。
+
+五、核心算法说明
+1. Lesk 算法
+Lesk 是基于词典释义重合度的传统词义消歧方法。它不需要训练模型，解释性强，但依赖 WordNet 释义和句子上下文词。如果上下文很短或释义中的关键词没有出现，结果可能不稳定。
+
+2. BERT 上下文向量
+BERT 使用 Transformer 编码整句语境。实验中通过 tokenizer 的 offset_mapping 找到目标词对应的 WordPiece token，再平均这些 token 的最后一层隐状态，得到目标词在当前句子中的上下文向量。最后使用余弦相似度比较两个上下文中的同一词是否语义接近。
+
+3. SRL 启发式规则
+完整端到端 SRL 模型较重，本实验采用轻量近似实现。依存关系中的 nsubj 通常表示谓词的主语，映射为 A0；dobj/obj 通常表示谓词的直接宾语，映射为 A1；GPE/LOC/FAC 实体和地点介词短语映射为 AM-LOC；DATE/TIME 实体和时间修饰语映射为 AM-TMP。
+
+六、实验观察
+在 “I went to the bank to deposit my money.” 中，bank 倾向于表示金融机构；在 “I sat by the river bank.” 中，bank 倾向于表示河岸。Lesk 可能根据 deposit、money、river 等上下文词做出不同判断，但在短句中可能出现误判。
+
+BERT 的结果体现了动态上下文向量思想：即使两个句子中都出现 bank，它们的向量也不是同一个静态词向量，而是会被 deposit my money 或 river 等上下文改变。余弦相似度可以量化这种语义差异。
+
+在 “Apple is manufacturing new smartphones in China this year.” 中，系统通常抽取 Apple 为 A0，manufacture/manufacturing 为 Predicate，new smartphones 为 A1，China 为 AM-LOC，this year 为 AM-TMP。依存图可以帮助验证这些论元与谓词之间的语法关系。
+
+七、结论
+本实验实现了一个包含 WSD 与 SRL 的深层语义分析平台。传统 Lesk 方法适合作为可解释基线，BERT 上下文向量展示了深度学习模型对语境的动态建模能力；spaCy 依存句法启发式 SRL 虽然不是完整 SRL 模型，但能够直观展示谓词-论元结构与依存关系之间的联系。

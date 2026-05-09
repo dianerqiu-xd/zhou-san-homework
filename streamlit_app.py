@@ -4,5 +4,5 @@ import runpy
 from pathlib import Path
 
 
-APP_PATH = Path(__file__).resolve().parent / "a3" / "streamlit_app.py"
+APP_PATH = Path(__file__).resolve().parent / "Home.py"
 runpy.run_path(str(APP_PATH), run_name="__main__")

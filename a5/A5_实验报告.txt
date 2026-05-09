@@ -1,0 +1,73 @@
+A5 Week 6 随堂 Vibe 实验报告：篇章分析与指代消解系统
+
+一、实验题目
+构建“篇章分析综合平台”，使用 Python Streamlit 框架实现话语分割（EDU 切分）、浅层篇章关系提取和指代消解可视化。
+
+二、实验目的
+1. 理解篇章分析中的 EDU（Elementary Discourse Unit）概念，观察 EDU 与普通句子边界的差异。
+2. 通过 NeuralEDUSeg RST 数据样本，理解神经网络话语分割项目的数据格式和真实标注粒度。
+3. 理解 PDTB 浅层篇章关系中的显式连接词、顶级语义分类以及 Arg1 / Arg2 划分。
+4. 理解指代消解中的 Mention、Entity 和 Coreference Cluster，并把跨句回指结果可视化。
+
+三、实验环境与工具
+编程语言：Python
+Web 框架：Streamlit
+NLP 工具：spaCy、fastcoref
+网络数据获取：requests
+辅助展示：pandas、HTML/CSS
+AI 辅助编程工具与 LLM：Codex GPT-5
+
+四、系统功能设计
+1. EDU 话语分割模块
+系统使用 requests 从 PKU-TANGENT/NeuralEDUSeg 的 GitHub Raw 地址读取 RST 预处理样本，例如：
+https://raw.githubusercontent.com/PKU-TANGENT/NeuralEDUSeg/master/data/rst/preprocessed/train/wsj_0605.out.preprocessed
+
+该文件为 JSONL 格式，每一行对应一个真实 EDU，字段包括 raw_text、words、lemmas、postags、sent_idx。系统将这些行解析为 Ground Truth EDU，再把同一批 EDU 重建为纯文本，交给 spaCy 做规则基线切分。规则基线主要在句末标点、逗号/破折号弱边界、从属连接词和从属依存关系处切分。页面左右两栏分别展示“规则基线切分结果”和“NeuralEDUSeg 数据集真实标注结果”，并高亮每个 EDU 的边界词。
+
+2. PDTB 显式关系模块
+系统内置常见显式连接词词表，并映射到 PDTB 顶级分类：
+Temporal: when, after, before, while, since
+Contingency: because, if, therefore, so that, since
+Comparison: although, though, however, but, whereas
+Expansion: and, or, also, for example
+
+输入句子后，系统扫描连接词并用颜色标注语义类别。例如 although 被标为 COMPARISON。系统同时以连接词为界，将前半部分近似作为 Arg1，将后半部分近似作为 Arg2，并用不同背景色展示。对于 since，系统增加了轻量消歧规则：如果后文出现年份、日期或时间词，则判断为 TEMPORAL；否则更倾向于 CONTINGENCY。
+
+3. 指代消解模块
+系统提供多行英文文本输入框，默认文本包含 Barack Obama、He、Obama、Michelle Obama、she、The couple、they 等跨句指代表达。后台优先调用 fastcoref 进行神经网络指代消解，提取 Coreference Clusters。页面把属于同一实体的 Mention 用同一种背景颜色高亮，并在下方表格输出每个等价类，例如 Cluster 1: Barack Obama, He, Obama。
+
+如果当前环境无法安装或下载 fastcoref 模型，系统会自动使用规则降级版演示 Mention 聚类概念，保证页面可以运行，但报告中也注明该降级结果不能替代端到端神经指代消解模型。
+
+五、核心算法说明
+1. EDU 规则基线
+规则基线先调用 spaCy 进行分词、词性标注和依存分析，再根据以下信号切分：
+（1）句末强标点：句号、问号、感叹号、分号、冒号。
+（2）弱标点：逗号、破折号等，要求前后有足够 token，避免过短片段。
+（3）显式连接词：although、because、since、when、after、before 等。
+（4）依存关系：advcl、ccomp、xcomp、relcl、acl 等从属结构。
+
+该方法可解释、易实现，但对长距离上下文和嵌套结构不敏感，因此容易过度切分或漏掉没有明显标点的 EDU 边界。
+
+2. NeuralEDUSeg 数据解析
+NeuralEDUSeg 是基于循环神经网络的话语分割项目，课件中提到 BiLSTM-CRF、Restricted Self-attention 等机制。实验中没有重新训练模型，而是读取其公开 RST 预处理数据。该数据已经把真实 EDU 边界编码为“每一行一个 EDU”的 JSONL 结构，因此可以作为规则基线的对照。
+
+3. PDTB 显式连接词抽取
+系统采用词表匹配实现显式连接词识别，并以连接词位置划分 Arg1 和 Arg2。对于多数连接词，词形与语义类别关系较稳定；但 since 同时可能表示时间或原因，说明显式连接词消歧仍需要上下文理解，不能只靠词表。
+
+4. 指代消解
+fastcoref 类似课件中的端到端神经指代消解思想：模型先发现文本中的 Mention，再将指向同一 Entity 的 Mention 聚成 Coreference Cluster。系统将每个 cluster 映射为一种颜色，把原文中的 mention span 以 HTML 高亮，从而直观显示跨句回指。
+
+六、实验观察
+在 EDU 模块中，规则基线常把逗号或连接词当作切分边界，因此输出结果更接近句法分块。NeuralEDUSeg 真实标注中会出现短标题、插入短语、不完整从句等 EDU，说明 EDU 是篇章功能单位，而不仅是句法单位。
+
+课件 P36 提到的 Restricted Self-attention 能帮助模型在长句中关注局部上下文和有限窗口内的边界信号。相比单纯规则，它可以综合词性、上下文词、前后 EDU 结构和远近依赖关系，因此对没有显式标点或连接词的边界更有优势。
+
+在 PDTB 模块中，although 被稳定识别为 COMPARISON，因为它通常表达转折/让步关系。since 的两个测试句显示了消歧难点：
+Since 2019, the company has expanded into Europe. 这里 since 表示 TEMPORAL。
+Since the weather was terrible, the match was canceled. 这里 since 表示 CONTINGENCY。
+简单规则可以利用年份和时间词做初步区分，但真实系统还需要句法、语义和上下文建模。
+
+在指代消解模块中，Barack Obama、He、Obama 通常会被归为同一实体簇；Michelle Obama 和 she 归为另一簇。对于 they、the couple、it 这类更复杂或抽象的指代，模型需要判断候选 mention 与当前代词之间的兼容性、距离、语法角色和上下文语义。这对应课件 P72 中 Mention Ranking 的思想：给候选先行词打分，再选择最可能的指代对象。
+
+七、结论
+本实验完成了一个综合性的篇章分析 Web 平台。EDU 模块展示了规则基线与真实 RST 标注之间的粒度差异；PDTB 模块展示了显式连接词、Arg1/Arg2 和连接词消歧；指代消解模块把 Mention 聚类转化为可视化高亮结果。实验说明：篇章级 NLP 任务通常不能只依靠词表或标点规则，神经网络模型对上下文、结构和跨句关系的建模能力是提升效果的关键。

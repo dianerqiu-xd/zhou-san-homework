@@ -17,3 +17,8 @@ venv/
 
 # Logs
 *.log
+.run_logs/
+.run_pids/
+
+# Codex local helpers
+.codex-skills/

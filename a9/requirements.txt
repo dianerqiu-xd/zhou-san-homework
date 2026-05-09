@@ -1,0 +1,6 @@
+streamlit==1.36.0
+pandas==2.2.2
+numpy==1.26.4
+plotly>=6.0.0
+torch>=2.2.0
+transformers>=4.40.0

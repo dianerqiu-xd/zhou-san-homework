@@ -1,0 +1,75 @@
+A6 Week 7 随堂 Vibe 实验报告：语言模型训练与对比分析平台
+
+一、实验题目
+构建“语言模型训练与对比分析平台”，使用 Python Streamlit 框架集成传统统计 n-gram 模型、自定义 RNN 语言模型训练、BERT/GPT-2 预训练架构对比，以及基于 GPT-2 的困惑度评价。
+
+二、实验目的
+1. 理解 n 元语言模型的联合概率计算方法，并观察数据稀疏导致的零概率问题。
+2. 理解 Add-one / Laplace Smoothing 如何给未见 n-gram 分配非零概率。
+3. 使用 PyTorch 从零训练字符级 RNN/LSTM 语言模型，观察隐藏状态对序列历史信息的建模作用。
+4. 对比 BERT Masked Language Modeling 与 GPT-2 Causal Language Modeling 的不同生成机制。
+5. 使用 GPT-2 计算文本交叉熵损失与困惑度 PPL，理解“PPL 越小，模型越不困惑”的评价含义。
+
+三、实验环境与工具
+编程语言：Python
+Web 框架：Streamlit
+统计模型工具：nltk
+神经网络工具：PyTorch
+预训练模型工具：transformers / Hugging Face pipeline
+辅助展示：pandas、HTML/CSS
+AI 辅助编程工具与 LLM：Codex GPT-5
+
+四、系统功能设计
+1. n-gram 与数据平滑模块
+系统提供英文语料输入框，并默认使用一段金融新闻风格英文语料。用户可以选择 Bigram 或 Trigram。程序先对语料进行分句、分词，并在句首加入 <s>、句尾加入 </s>，再统计 n-gram 计数与 context 计数。
+
+用户输入测试句子后，系统逐项计算 P(w_i | context) 并相乘得到句子联合概率。页面提供“开启 Add-one / Laplace Smoothing”复选框。未开启平滑时，如果某个 context + next word 从未在语料中出现，则该步概率为 0，最终联合概率也为 0。开启平滑时，使用公式：
+P(w|context) = (Count(context,w)+1)/(Count(context)+V)
+其中 V 为词表大小。这样未见事件会获得一个很小但非零的概率。
+
+2. 从零训练 RNN 语言模型模块
+系统实现字符级 RNN/LSTM 语言模型，用户可以输入短语料，例如 hello world hello world。模型结构为 Embedding -> RNN/LSTM -> Linear。训练目标是自回归预测：用前一个字符预测下一个字符。
+
+页面提供 Hidden Size、Epochs、Learning Rate、循环单元类型等控制项。点击“开始训练”后，系统用 PyTorch 执行训练，并通过 st.line_chart 动态显示 Loss 曲线。训练完成后，用户输入 Seed，模型根据训练得到的参数继续生成指定长度的文本。
+
+3. 预训练架构对比模块
+系统使用 transformers.pipeline 对比 BERT 与 GPT-2：
+（1）BERT：加载 bert-base-uncased，任务为 fill-mask。用户输入带有 [MASK] 的句子，系统输出 Top-5 候选词、概率和完整句子。
+（2）GPT-2：加载 gpt2，任务为 text-generation。用户输入左侧前缀 Prompt，系统从左到右自回归生成后续文本。
+
+该模块直观展示 BERT 能够利用 [MASK] 左右两侧上下文，而 GPT-2 只能利用当前位置左侧的前缀信息。
+
+4. 语言模型评价模块
+系统加载 GPT-2 tokenizer 和 AutoModelForCausalLM。用户每行输入一个测试句子，程序将 input_ids 同时作为 labels 送入模型，读取模型输出的 Cross-Entropy Loss，再根据公式：
+PPL = exp(Loss)
+计算每个句子的困惑度。最后用表格展示句子、token 数、交叉熵损失和 PPL。
+
+五、核心算法说明
+1. n-gram 联合概率
+对于 Trigram，句子概率可写作：
+P(w1, w2, ..., wm) = Π P(w_i | w_{i-2}, w_{i-1})
+其中句首用两个 <s> 作为上下文。系统逐行展示每个 context、next word、计数和条件概率，方便观察哪个未见三元组导致概率归零。
+
+2. Add-one 平滑
+加一平滑把每个可能词的计数都加 1。对于已见 n-gram，概率会略微下降；对于未见 n-gram，概率从 0 变为 1/(Count(context)+V)。这体现了课件中“把概率余量分配给未见事件”的思想。
+
+3. 字符级 RNN/LSTM
+字符级模型把每个字符映射为向量，再输入循环层。隐藏状态 h_t 会携带前面字符的历史信息，用于预测下一个字符。与普通前馈网络相比，RNN 的关键是 h_t = f(x_t, h_{t-1})，因此可以学习 hello world 这类序列中的重复模式。LSTM 额外使用门控结构，通常比简单 RNN 更适合长距离依赖。
+
+4. BERT 与 GPT-2 差异
+BERT 的 Masked LM 训练目标是在双向上下文中恢复被遮盖的 token，因此适合填空和理解任务。GPT-2 的 Causal LM 训练目标是预测下一个 token，只能从左到右生成，因此适合续写和自回归文本生成。
+
+5. 困惑度 PPL
+困惑度是交叉熵损失的指数形式。若模型对某句子的下一个词预测更有把握，则 Loss 更低，PPL 也更低。自然、常见、语法通顺的句子通常比随机拼接的词序具有更低 PPL。
+
+六、实验观察
+在 n-gram 模块中，输入 “The company welcomed new investors” 时，由于 welcomed/new investors 等组合不一定出现在短语料中，未平滑联合概率可能直接为 0。开启 Add-one 后，每一步概率都变成非零值，最终联合概率也恢复为一个很小的正数。
+
+在 RNN 模块中，用 “hello world hello world...” 训练时，Loss 通常会较快下降。Hidden Size 较小时，模型生成内容可能只学到局部字符转移；Hidden Size 和 Epochs 增加后，生成文本更容易出现 hello world 的循环模式。这说明循环隐藏状态确实在维护过去字符信息。
+
+在 BERT/GPT-2 模块中，BERT 对 “The man went to the [MASK] to buy some milk.” 的候选词通常会偏向 store、shop、market 等名词，因为它同时利用了 went to the 和 to buy some milk 两侧信息。GPT-2 对 “In the future, language models will” 的输出则是继续向右扩展句子，后续内容会受到前缀和采样参数影响。
+
+在 PPL 模块中，输入 “The students learned language models in class.” 和 “Banana theory quickly swim under blue economics.” 时，前者通常具有更低 PPL，后者因为语义和搭配异常会让 GPT-2 更困惑，因此 PPL 更高。这验证了困惑度作为语言模型评价指标的意义。
+
+七、结论
+本实验完成了一个包含四个标签页的综合语言模型 Web 平台。传统 n-gram 模型直观展示了概率链式分解和数据稀疏问题；加一平滑展示了未见事件概率分配；自定义 RNN 模型展示了神经语言模型通过隐藏状态学习序列模式；BERT 与 GPT-2 的对比展示了双向掩码预测与单向自回归生成的差异；GPT-2 困惑度模块则把语言模型评价指标转化为可观察的数值表格。

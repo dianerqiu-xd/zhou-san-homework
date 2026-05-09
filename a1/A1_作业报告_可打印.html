@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>A1 打造多面手中文词法分析 Web 应用</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: #172033;
+      line-height: 1.72;
+      font-size: 14px;
+    }
+    h1 { font-size: 26px; margin: 0 0 14px; }
+    h2 {
+      font-size: 18px;
+      margin: 22px 0 8px;
+      border-bottom: 1px solid #dbe3ef;
+      padding-bottom: 4px;
+    }
+    h3 { font-size: 15px; margin: 16px 0 6px; }
+    p { margin: 6px 0; }
+    .meta {
+      background: #f6f8fb;
+      border: 1px solid #dbe3ef;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    pre {
+      background: #0f172a;
+      color: #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    code { font-family: "SFMono-Regular", Consolas, monospace; }
+    img {
+      width: 100%;
+      border: 1px solid #dbe3ef;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .small { color: #607087; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>A1 打造“多面手”中文词法分析 Web 应用</h1>
+  <div class="meta">
+    <p><strong>应用类型：</strong>Python + Streamlit Web 应用</p>
+    <p><strong>项目路径：</strong><code>a1_chinese_lexical_streamlit/</code></p>
+    <p><strong>部署方式：</strong>上传 GitHub 后，在 Streamlit Community Cloud 中选择 <code>a1_chinese_lexical_streamlit/streamlit_app.py</code> 作为入口文件。</p>
+  </div>
+
+  <h2>一、完整 Vibe Coding Prompt 交互记录</h2>
+  <h3>Prompt 1：生成基础 Web 应用</h3>
+  <p>我是一名学习 NLP 的学生。请用 Python 和 Streamlit 帮我写一个 Web 应用，包含以下功能：页面上方有一个输入框，允许输入一段中文长文本；下方展示文本规范化结果、中文分词和词频可视化、词性标注。要求代码结构清晰，能上传到 GitHub，并能在 Streamlit Community Cloud 部署后获得 URL。</p>
+  <p><strong>AI 输出与修改：</strong>使用 <code>streamlit</code> 搭建页面，使用 <code>jieba</code> 完成分词和词性标注，使用 <code>opencc-python-reimplemented</code> 完成繁体转简体，并用页面内置 HTML/CSS 柱状图展示词频。核心算法拆分到 <code>nlp_core.py</code>，页面入口保存在 <code>streamlit_app.py</code>。</p>
+
+  <h3>Prompt 2：升级 UI</h3>
+  <p>请把页面 UI 做得更炫酷一些，但仍然适合课堂展示。页面需要有指标卡片、标签页、清晰的颜色规则，并且移动端也能正常显示。</p>
+  <p><strong>AI 输出与修改：</strong>添加浅色背景、指标卡片、标签页、词性彩色标签和响应式 CSS。应用首页直接进入可操作界面，便于课堂演示。</p>
+
+  <h3>Prompt 3：增加多分词算法对比</h3>
+  <p>请增加多种分词算法对比，至少包括 jieba 精确模式、全模式、搜索引擎模式，以及一个简单的正向最大匹配算法。输入“南京市长江大桥”等容易产生歧义的句子，观察不同算法切分结果，并统计分析可视化。</p>
+  <p><strong>AI 输出与修改：</strong>增加“算法对比”标签页，展示四种分词算法的切分结果、词数、平均词长和单字词数量，并用柱状图比较不同算法的统计差异。</p>
+
+  <h2>二、部分核心 Python 代码</h2>
+  <h3>文本规范化</h3>
+  <pre><code>def normalize_text(text: str) -> NormalizationResult:
+    width_normalized = unicodedata.normalize("NFKC", text)
+    simplified = OpenCC("t2s").convert(width_normalized)
+    cleaned = SPECIAL_SYMBOL_RE.sub(" ", simplified)
+    final = SPACE_RE.sub(" ", cleaned).strip()
+    return NormalizationResult(
+        original=text,
+        width_normalized=width_normalized,
+        simplified=simplified,
+        cleaned=cleaned,
+        final=final,
+    )</code></pre>
+
+  <h3>多算法分词</h3>
+  <pre><code>def segment_with_algorithms(text: str) -> dict[str, list[str]]:
+    return {
+        "jieba 精确模式": jieba_accurate(text),
+        "jieba 全模式": jieba_full(text),
+        "jieba 搜索引擎模式": jieba_search(text),
+        "正向最大匹配": max_forward_match(text),
+    }</code></pre>
+
+  <h3>词性标注</h3>
+  <pre><code>def pos_tag(text: str) -> list[dict[str, str]]:
+    return [{"word": word, "flag": flag, "group": pos_group(flag)} for word, flag in pseg.cut(text)]</code></pre>
+
+  <h2>三、Web 页面运行成功截图</h2>
+  <p>本地运行命令：</p>
+  <pre><code>cd a1_chinese_lexical_streamlit
+streamlit run streamlit_app.py</code></pre>
+  <p>本地运行地址：<code>http://localhost:8501</code>。本次验证时使用端口 <code>8503</code>。</p>
+  <img src="assets/app_screenshot.png" alt="Streamlit 应用运行截图">
+
+  <h2>四、简短总结</h2>
+  <p>本次作业把中文词法分析中的三个基础环节串联成了一个可交互 Web 应用。规范化模块负责把输入文本转换成更适合计算机处理的形式；分词模块把连续中文文本拆成词语，并通过词频图观察文本重点；词性标注模块进一步给词语添加语法类别。</p>
+  <p>通过“南京市长江大桥”等歧义句可以看到，不同分词算法会产生不同切分结果，说明中文分词并不是简单按字切开，而是需要结合词典、上下文和算法策略。应用已经整理为适合上传 GitHub 的 Streamlit 项目，部署到 Streamlit Community Cloud 后即可获得公开访问 URL。</p>
+  <p class="small">依赖文件：<code>requirements.txt</code>；入口文件：<code>streamlit_app.py</code>；核心代码：<code>nlp_core.py</code>。</p>
+</body>
+</html>

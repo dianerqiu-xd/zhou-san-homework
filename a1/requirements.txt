@@ -1,0 +1,3 @@
+streamlit>=1.57,<2.0
+jieba>=0.42.1,<0.43
+opencc-python-reimplemented>=0.1.7,<0.2
